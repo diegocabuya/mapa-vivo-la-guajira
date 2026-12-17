@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woumain, nuestra tierra · El mapa vivo de La Guajira</title>
+<meta name="description" content="Mapa interactivo de La Guajira por capas. En construcción: se abre con clave.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Woumain, nuestra tierra · El mapa vivo de La Guajira">
+<meta property="og:description" content="Mapa interactivo de La Guajira por capas. En construcción: se abre con clave.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CO">
+<meta property="og:url" content="https://diegocabuya.github.io/mapa-vivo-la-guajira/">
+<meta property="og:image" content="https://diegocabuya.github.io/mapa-vivo-la-guajira/portada.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23b5432c'/><path d='M4 22l7-9 5 6 4-5 8 8z' fill='%23ffe3a3'/><circle cx='22' cy='9' r='3.5' fill='%23ffe3a3'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;align-items:center;position:relative;isolation:isolate;overflow-x:hidden;background:#b5432c;color:#fff;font:18px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+.dunas{position:absolute;inset:auto 0 0;width:100%;height:38dvh;z-index:-1}
+main{width:min(100%,1080px);margin:auto;padding:32px 24px 40dvh}
+h1{font:700 clamp(36px,7vw,76px)/1.02 "Bricolage Grotesque","Source Sans 3",sans-serif;margin:0;text-wrap:balance}
+h1+p{font-size:clamp(20px,2.4vw,26px);line-height:1.25;margin:8px 0 28px}
+form{max-width:440px}
+label{font-weight:600;display:block;margin-bottom:6px}
+.fila{display:flex;gap:8px}
+input[type=password],input[type=text]{flex:1;min-width:0;height:52px;padding:0 16px;border:0;border-radius:8px;background:#fff;color:#2c211a;font:inherit}
+button{height:52px;padding:0 22px;border:0;border-radius:8px;background:#ffe3a3;color:#3a2410;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.7;cursor:progress}
+.ver{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:400;font-size:16px;margin:0;cursor:pointer}
+.ver input{width:20px;height:20px;accent-color:#ffe3a3}
+#aviso{min-height:27px;margin:0 0 12px;font-weight:600}
+.nota{font-size:16px;margin:0;max-width:52ch}
+:focus-visible{outline:3px solid #ffe3a3;outline-offset:2px}
+</style>
+</head>
+<body>
+<svg class="dunas" viewBox="0 0 1200 340" preserveAspectRatio="none" aria-hidden="true"><path fill="#c65a38" d="M0 120C180 40 330 60 520 130S900 190 1200 60V340H0z"/><path fill="#d9822b" d="M0 210C220 120 420 150 640 205S1010 230 1200 150V340H0z"/><path fill="#f0a35e" d="M0 285C260 215 470 235 700 270S1060 290 1200 245V340H0z"/></svg>
+<main>
+<h1>Woumain, nuestra tierra</h1><p>El mapa vivo de La Guajira</p>
+<form id="entrar">
+ <label for="clave">Escriba la clave para abrir el mapa</label>
+ <div class="fila"><input id="clave" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required autofocus><button>Abrir</button></div>
+ <label class="ver"><input type="checkbox" id="ver"> Ver lo que escribo</label>
+ <p id="aviso" role="status"></p>
+</form>
+<p class="nota">Sitio en construcción: es una versión preliminar de un ejercicio académico. Si no tiene la clave, pídasela a los autores, Diego Cabuya Padilla y Stefany Patricia Escandón Bernal.</p>
+<noscript>Este mapa necesita JavaScript para abrirse.</noscript>
+</main>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), bytes = t => new TextEncoder().encode(t);
+  const bajar = async u => { const r = await fetch(`c/${u}.bin`, {cache: 'no-cache'}); if (!r.ok) throw Error(u + ' ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
+  $('#ver').onchange = e => $('#clave').type = e.target.checked ? 'text' : 'password';
+  $('#entrar').onsubmit = async ev => {
+    ev.preventDefault(); const boton = $('#entrar button'); boton.disabled = true; $('#aviso').textContent = 'Abriendo el mapa…';
+    try {
+      const [sal, app] = await Promise.all([bajar('sal'), bajar('index.html')]);
+      const base = await crypto.subtle.importKey('raw', bytes($('#clave').value.trim()), 'PBKDF2', false, ['deriveKey']);
+      const llave = await crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+      const descifrar = (u, b) => crypto.subtle.decrypt({name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: bytes(u)}, llave, b.subarray(12));
+      const html = new TextDecoder().decode(await descifrar('index.html', app));
+      window.abrir = async u => new Response(await descifrar(u, await bajar(u)), {headers: {'content-type': /\.jpg$/.test(u) ? 'image/jpeg' : 'application/json'}});
+      document.documentElement.replaceWith(new DOMParser().parseFromString(html, 'text/html').documentElement);
+      for (const v of document.querySelectorAll('script')) { // los scripts insertados así no corren solos: se rehacen en orden
+        const n = document.createElement('script'); for (const a of v.attributes) n.setAttribute(a.name, a.value); n.textContent = v.textContent;
+        const lista = v.src && new Promise(ok => n.onload = n.onerror = ok); v.replaceWith(n); await lista;
+      }
+    } catch (e) {
+      boton.disabled = false; $('#clave').select();
+      $('#aviso').textContent = e.name === 'OperationError' ? 'Esa no es la clave. Revise las mayúsculas y los símbolos.' : 'No se pudo cargar el mapa. Revise la conexión e intente de nuevo.';
+    }
+  };
+})();
+</script>
+</body>
+</html>
