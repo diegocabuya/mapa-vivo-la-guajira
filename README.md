@@ -1,6 +1,6 @@
 # Woumain, nuestra tierra · El mapa vivo de La Guajira
 
-Mapa interactivo por capas de La Guajira (Colombia): territorio y pueblos, agua, cultura, mar y frontera, economía, vías y servicios.
+Mapa interactivo por capas de La Guajira (Colombia): territorio y pueblos, hitos históricos por año, cultura, agua, mar y frontera, seguridad y defensa, economía, vías y servicios.
 
 **Sitio:** https://diegocabuya.github.io/mapa-vivo-la-guajira/ (se abre con clave; pídasela a los autores)
 
