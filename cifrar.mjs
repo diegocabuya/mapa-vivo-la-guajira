@@ -7,7 +7,7 @@ assert(clave?.length >= 12, 'Ponga en CLAVE una clave de 12 caracteres o más');
 const sal = existsSync('c/sal.bin') ? readFileSync('c/sal.bin') : crypto.getRandomValues(new Uint8Array(16));
 const llave = async k => subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000}, await subtle.importKey('raw', bytes(k), 'PBKDF2', false, ['deriveKey']), {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
 const L = await llave(clave), lista = d => readdirSync('fuente/' + d).filter(f => !f.startsWith('.')).map(f => d + '/' + f);
-const rutas = ['index.html', 'capas.json', 'estilo.json', 'preparar_datos.py', ...lista('datos'), ...lista('fotos')];
+const rutas = ['index.html', 'capas.json', 'guc.json', 'estilo.json', 'preparar_datos.py', 'glosario.py', ...lista('datos'), ...lista('fotos')];
 rmSync('c', {recursive: true, force: true}); mkdirSync('c'); writeFileSync('c/sal.bin', sal);
 for (const u of rutas) {
   const iv = crypto.getRandomValues(new Uint8Array(12)), b = await subtle.encrypt({name: 'AES-GCM', iv, additionalData: bytes(u)}, L, readFileSync('fuente/' + u));
